@@ -1,0 +1,16 @@
+/Manifest*.toml
+*.cov
+*.mem
+*.jl.cov
+*.olean
+*.ilean
+*.pyc
+__pycache__/
+.lake/
+.vscode/
+.DS_Store
+/artifacts/
+/audit*/
+/data/
+*.ve1
+.env
