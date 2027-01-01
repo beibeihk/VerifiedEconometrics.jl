@@ -6,11 +6,11 @@
 
 ## Install
 
-Use Julia 1.13 or a newer 1.x release. At the Julia prompt, run
+Use Julia 1.13 or a newer 1.x release. While General registration is pending, install the pre-registration snapshot at the Julia prompt.
 
 ```julia
 import Pkg
-Pkg.add(url="https://github.com/beibeihk/VerifiedEconometrics.jl.git", rev="v1.0.0")
+Pkg.add(url="https://github.com/beibeihk/VerifiedEconometrics.jl.git", rev="v1.0.0-rc.1")
 using VerifiedEconometrics
 ```
 
@@ -110,13 +110,13 @@ using VerifiedEconometrics
 include(joinpath(pkgdir(VerifiedEconometrics), "examples", "dml.jl"))
 ```
 
-## What was tested in v1.0.0?
+## What was tested in v1.0.0-rc.1?
 
 ![Six synthetic IV, DID and DML cases passed independent replay and Lean checks. Python rejected 23 altered inputs or results. Lean rejected 38 deliberately invalid claims.](docs/assets/verification.png)
 
-The [release test suite](https://github.com/beibeihk/VerifiedEconometrics.jl/tree/v1.0.0/test) passed 1,261 Julia assertions. The figure summarizes a separate local run of the [verification tests](https://github.com/beibeihk/VerifiedEconometrics.jl/blob/v1.0.0/test/acceptance.py) on synthetic cases of 6–25 rows. The common-cohort test uses a different panel from the tutorial above. The negative tests include a changed covariance entry and a cluster split across folds. These checks concern the supplied cases. They cannot establish parallel trends, instrument validity or the absence of data leakage upstream.
+The [release test suite](https://github.com/beibeihk/VerifiedEconometrics.jl/tree/v1.0.0-rc.1/test) passed 1,261 Julia assertions. The figure summarizes a separate local run of the [verification tests](https://github.com/beibeihk/VerifiedEconometrics.jl/blob/v1.0.0-rc.1/test/acceptance.py) on synthetic cases of 6–25 rows. The common-cohort test uses a different panel from the tutorial above. The negative tests include a changed covariance entry and a cluster split across folds. These checks concern the supplied cases. They cannot establish parallel trends, instrument validity or the absence of data leakage upstream.
 
-To reproduce the figure's checks from the [v1.0.0 source](https://github.com/beibeihk/VerifiedEconometrics.jl/releases/tag/v1.0.0), follow the [toolchain setup](docs/verification.md) and run this command at the repository root.
+To reproduce the figure's checks from the [v1.0.0-rc.1 source](https://github.com/beibeihk/VerifiedEconometrics.jl/tree/v1.0.0-rc.1), follow the [toolchain setup](docs/verification.md) and run this command at the repository root.
 
 ```sh
 python -B -S -X utf8 test/acceptance.py --lean
