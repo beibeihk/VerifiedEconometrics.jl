@@ -1,9 +1,16 @@
 # Integer certificates for one unweighted slope after absorbing either one
 # categorical fixed effect or two. Only candidate generation uses Float64.
 using SHA: sha256
-export FEPanel, prepare, certify, suggest, savepanel, loadpanel, writecertificate,
-       certify_at, Bounds, signproof, interval_status
+export FEPanel, savepanel, loadpanel, writecertificate
+public prepare, suggest, certify, certify_at
 
+"""
+    FEPanel(firm, period, x, y; xscale=1, yscale=1, effects=:twoway)
+
+Copy four aligned integer vectors for an unweighted, single-slope audit.
+The physical variables are `x / xscale` and `y / yscale`. Use positive scales
+and choose `:firm` or `:twoway` for firm or firm and period effects.
+"""
 struct FEPanel
     firm::Vector{Int64}
     period::Vector{Int64}
@@ -37,6 +44,12 @@ function _publish(writer,path)
         isfile(tmp) && rm(tmp)
     end
 end
+"""
+    savepanel(path, panel)
+
+Write a new CSV with the four integer columns in their original order.
+Store the two scales and the fixed-effect specification separately.
+"""
 function savepanel(path,p::FEPanel)
     _publish(path) do io
         println(io,"firm,period,x,y")
@@ -46,6 +59,12 @@ function savepanel(path,p::FEPanel)
     end
 end
 
+"""
+    loadpanel(path; xscale=1, yscale=1, effects=:twoway)
+
+Read a CSV produced by [`savepanel`](@ref) and construct an [`FEPanel`](@ref).
+Supply the same units and effects used to create the panel.
+"""
 function loadpanel(path;kwargs...)
     a=Int64[]; b=Int64[]; x=Int64[]; y=Int64[]
     open(path,"r") do io
@@ -78,6 +97,13 @@ end
 
 # Alternating projections supply a seed only. If they stall, the exact test
 # can still succeed or return inconclusive. Tolerance never proves anything.
+"""
+    VerifiedEconometrics.prepare(panel; maxiter=180, tol=1e-13)
+
+Prepare fixed-effect projections for repeated decimal checks. Treat the
+returned workspace as opaque and do not change the panel after this call.
+The floating-point projection only supplies a starting point.
+"""
 function prepare(p::FEPanel;maxiter::Int=180,tol=1e-13)
     maxiter>=0 && tol>=0 || throw(ArgumentError("solver settings"))
     n=length(p.x)
@@ -117,6 +143,13 @@ end
 
 # A suggested table cell can come from any estimator. The auditor may freely
 # replace it. This convenience method does not certify the proposed digit.
+"""
+    VerifiedEconometrics.suggest(workspace, digits)
+
+Propose an integer claim in units of `10^(-digits)`. Accepts 0–12 decimal
+places. Returns `nothing` if no numerical candidate is available. Check any
+proposal independently with [`certify`](@ref).
+"""
 function suggest(s::Sketch,digits::Int)
     _same(s)
     0<=digits<=12 || throw(ArgumentError("0 to 12 decimal places"))
@@ -303,7 +336,13 @@ function interval_status(stats::Vector{Bounds},k::Integer,digits::Int,xscale::In
     lo==1 && hi == -1 ? :certified : lo == -1 || hi == 1 ? :contradicted : :inconclusive
 end
 
-"""Check a fixed decimal assertion k/10^digits, or produce an additive non-identification witness."""
+"""
+    VerifiedEconometrics.certify_at(workspace, k, digits; scale=4096)
+
+Check the decimal claim `k / 10^digits` at one positive integer witness
+scale. Returns the same status values as [`certify`](@ref). Use a larger
+scale or the automatic scale ladder if the result is inconclusive.
+"""
 function certify_at(s::Sketch,k::Integer,digits::Int;scale::Integer=4096)
     0<=digits<=12 || throw(ArgumentError("0 to 12 decimal places"))
     _same(s)
@@ -319,6 +358,15 @@ function certify_at(s::Sketch,k::Integer,digits::Int;scale::Integer=4096)
     joint=interval_status(ev.stats,k,digits,p.xscale,p.yscale;mode=:joint)
     (;status,pooled,rawblocks,single,joint,claim=big(k),digits,evidence=ev)
 end
+"""
+    VerifiedEconometrics.certify(panel_or_workspace, k, digits; scales=...)
+
+Test whether the absorbed slope lies strictly within half a final decimal
+unit of `k / 10^digits`. Read `result.status` as `:certified`, `:contradicted`,
+`:inconclusive` (including ties) or `:unidentified` (no residual variation).
+The first decisive scale wins. Pass the result to [`writecertificate`](@ref)
+with the same workspace to export its evidence.
+"""
 function certify(s::Sketch,k::Integer,digits::Int;scales=(16,256,4096,65536,1048576,16777216,1073741824))
     isempty(scales) && throw(ArgumentError("empty scale ladder"))
     lastres=nothing
@@ -330,7 +378,14 @@ function certify(s::Sketch,k::Integer,digits::Int;scales=(16,256,4096,65536,1048
 end
 certify(p::FEPanel,k::Integer,digits::Int;kwargs...)=certify(prepare(p),k,digits;kwargs...)
 
-"""Write line-oriented proof data. The reviewer supplies data, units, model, and the claim separately."""
+"""
+    writecertificate(path, datafile, workspace, result)
+
+Write VE2 evidence to a new file after matching the integer rows in
+`datafile` against the workspace. Pass a result computed from that workspace.
+The auditor must supply the data, units, effects and decimal claim separately.
+This format is independent of the VE1 replay used by [`proveplan`](@ref).
+"""
 function writecertificate(path,datafile,s::Sketch,res)
     p=s.panel; g=s.graph
     _same(s)

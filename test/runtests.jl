@@ -8,6 +8,8 @@ include("event_inference.jl")
 include("iv.jl")
 include("crossfit.jl")
 include("plans.jl")
+include("certificates.jl")
+include("public_api.jl")
 
 @testset "Installed API examples" begin
     for file in ("iv.jl", "did.jl", "dml.jl")

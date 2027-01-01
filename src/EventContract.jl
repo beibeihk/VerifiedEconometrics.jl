@@ -2,6 +2,13 @@
 using SHA: sha256
 export EventContract, EventViolation, checkevent, runevent, eventweights, writeevent, eventid
 
+"""
+    EventViolation(stage, clause, witness)
+
+An event-study input or result failed a contract check. Inspect `stage` and
+`clause` to locate the failed condition. The diagnostic `witness` may contain
+data values and should be treated as confidential.
+"""
 struct EventViolation <: Exception
     stage::Symbol
     clause::Symbol

@@ -1,20 +1,20 @@
 # VerifiedEconometrics.jl
 
-[![Package checks](https://github.com/beibeihk/VerifiedEconometrics.jl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/beibeihk/VerifiedEconometrics.jl/actions/workflows/ci.yml)  [**Model guide**](docs/models.md) · [**Verification guide**](docs/verification.md) · [**Examples**](examples) · [**Releases**](https://github.com/beibeihk/VerifiedEconometrics.jl/releases)
+[![Package checks](https://github.com/beibeihk/VerifiedEconometrics.jl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/beibeihk/VerifiedEconometrics.jl/actions/workflows/ci.yml)  [**Public API**](https://beibeihk.github.io/VerifiedEconometrics.jl/api.html) · [**Model guide**](docs/models.md) · [**Verification guide**](docs/verification.md) · [**Examples**](examples) · [**Releases**](https://github.com/beibeihk/VerifiedEconometrics.jl/releases)
 
 **Check an econometric result down to the last fraction.** Estimate treatment effects, instrumental variables models and partially linear DML models in Julia. Inspect how each cluster contributes to uncertainty, replay the calculation independently in Python, or check the resulting equations with Lean.
 
 ## Install
 
-Use Julia 1.13 or a newer 1.x release. While General registration is pending, install the pre-registration snapshot at the Julia prompt.
+Use Julia 1.13 or a newer 1.x release. While General registration is pending, install the current development version from GitHub.
 
 ```julia
 import Pkg
-Pkg.add(url="https://github.com/beibeihk/VerifiedEconometrics.jl.git", rev="v1.0.0-rc.1")
+Pkg.add(url="https://github.com/beibeihk/VerifiedEconometrics.jl.git", rev="main")
 using VerifiedEconometrics
 ```
 
-Both estimation examples run in Julia alone. Python and Lean are optional.
+Both estimation examples run in Julia alone. For the exact code behind the original figures, use [the archived pre-registration snapshot](https://github.com/beibeihk/VerifiedEconometrics.jl/releases/tag/v1.0.0-rc.1).
 
 ## Did the policy wear off, or did the sample change?
 
@@ -79,7 +79,7 @@ Julia writes exact fractions with `//`. The fraction `35//192` is the **clustere
 
 ### Replay the IV calculation independently
 
-With Python 3.11+ available, reuse the four vectors above. A research plan records the variable roles and the finite-sample correction. For an audit, save the plan identifier separately before fitting the model.
+Reuse the four vectors above. On first replay, CondaPkg provisions Python in the project environment. To use an existing Python 3.11+ executable, set `ENV["VE_PYTHON"]` to its path. A research plan records the variable roles and the finite-sample correction. For an audit, save the plan identifier separately before fitting the model.
 
 ```julia
 data = (; y, d, z, c)
@@ -110,11 +110,17 @@ using VerifiedEconometrics
 include(joinpath(pkgdir(VerifiedEconometrics), "examples", "dml.jl"))
 ```
 
-## What was tested in v1.0.0-rc.1?
+## Tests and coverage
+
+[![Package line coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fbeibeihk.github.io%2FVerifiedEconometrics.jl%2Fcoverage.json)](https://beibeihk.github.io/VerifiedEconometrics.jl/coverage.html)
+
+Each [CI run](https://github.com/beibeihk/VerifiedEconometrics.jl/actions/workflows/ci.yml) records line coverage by source file and checks the synthetic proofs with Lean. The badge links to the most recent published report.
+
+### What was tested in v1.0.0-rc.1?
 
 ![Six synthetic IV, DID and DML cases passed independent replay and Lean checks. Python rejected 23 altered inputs or results. Lean rejected 38 deliberately invalid claims.](docs/assets/verification.png)
 
-The [release test suite](https://github.com/beibeihk/VerifiedEconometrics.jl/tree/v1.0.0-rc.1/test) passed 1,261 Julia assertions. The figure summarizes a separate local run of the [verification tests](https://github.com/beibeihk/VerifiedEconometrics.jl/blob/v1.0.0-rc.1/test/acceptance.py) on synthetic cases of 6–25 rows. The common-cohort test uses a different panel from the tutorial above. The negative tests include a changed covariance entry and a cluster split across folds. These checks concern the supplied cases. They cannot establish parallel trends, instrument validity or the absence of data leakage upstream.
+The [snapshot test suite](https://github.com/beibeihk/VerifiedEconometrics.jl/tree/v1.0.0-rc.1/test) passed 1,261 Julia assertions. The figure summarizes a separate local run of the [verification tests](https://github.com/beibeihk/VerifiedEconometrics.jl/blob/v1.0.0-rc.1/test/acceptance.py) on synthetic cases of 6–25 rows. The common-cohort test uses a different panel from the tutorial above. The negative tests include a changed covariance entry and a cluster split across folds. These checks concern the supplied cases. They cannot establish parallel trends, instrument validity or the absence of data leakage upstream.
 
 To reproduce the figure's checks from the [v1.0.0-rc.1 source](https://github.com/beibeihk/VerifiedEconometrics.jl/tree/v1.0.0-rc.1), follow the [toolchain setup](docs/verification.md) and run this command at the repository root.
 

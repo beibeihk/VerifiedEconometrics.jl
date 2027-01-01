@@ -1,6 +1,6 @@
 using VerifiedEconometrics
 
-# Run with Python 3.11+ available. Pass --lean for a Lean 4.24.0 kernel check.
+# CondaPkg manages Python unless VE_PYTHON is set. Pass --lean for a Lean 4.24.0 kernel check.
 let
     data = (y=[3,4,8,4,10,16], d=[1,2,3,2,4,6],
             z=[0,0,0,1,1,1], c=[4,5,6,4,5,6])

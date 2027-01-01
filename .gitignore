@@ -1,4 +1,9 @@
 /Manifest*.toml
+/docs/Manifest.toml
+/docs/build/
+/docs/src/coverage.md
+/coverage.json
+.CondaPkg/
 *.cov
 *.mem
 *.jl.cov

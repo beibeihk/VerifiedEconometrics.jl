@@ -205,19 +205,30 @@ end
 
 export proveplan
 
-"""Run a locked design, independently replay it, emit a proof and optionally run
-Lean. The Python and Lean executables are trusted, never supplied by a proposal.
-With out=nothing, all evidence files are temporary. Setting lean=false still
-emits an unchecked proof and explicitly marks it as such in the receipt."""
+"""
+    proveplan(plan, table; expect, python=nothing, lean=false, out=nothing)
+
+Recompute a locked design, replay the evidence in Python and return
+`(; result, receipt, source)`. Use `lean=true` for a Lean 4.24.0 kernel check.
+The default generates proof source and reports an unchecked proof.
+
+The installed package resolves Python through CondaPkg on first replay unless
+you supply a trusted executable via `python` or `VE_PYTHON`, in that order.
+Set `out` to a new directory to retain the evidence, including raw observations.
+"""
 function proveplan(plan::ResearchPlan, table::NamedTuple; expect::AbstractString,
-                   python=get(ENV,"VE_PYTHON","python"), lean::Bool=true, out=nothing)
+                   python=get(ENV,"VE_PYTHON",nothing), lean::Bool=false, out=nothing)
     run=runplan(plan,table;expect)
+    isnothing(python) && (python = _managed_python())
+    if python isa AbstractString && (isempty(python) || isnothing(Sys.which(python)))
+        throw(ArgumentError("Cannot find Python for replay. Set VE_PYTHON or python= to a Python 3.11+ executable."))
+    end
     script=joinpath(@__DIR__,"..","scripts","scoreproof.py")
     mktempdir() do folder
         evidence=joinpath(folder,"input.ve1")
         writeaudit(evidence,run)
         proofs=joinpath(folder,"proofs")
-        cmd=`$python -B -S -X utf8 $script $evidence --expect $expect --out $proofs`
+        cmd=`$python -E -B -S -X utf8 $script $evidence --expect $expect --out $proofs`
         lean && (cmd=`$cmd --lean`)
         receipt=read(cmd,String)
         source=read(joinpath(proofs,"Audit.lean"),String)

@@ -1,6 +1,8 @@
 # From an estimate to an independently checked result
 
-The [audit example](../examples/audit.jl) runs on synthetic data. For estimation, install the package as shown in the [README](../README.md). For independent replay, put Python 3.11 or newer on PATH as `python`, or set `ENV["VE_PYTHON"]` to its executable. Python requires no external packages.
+The [audit example](../examples/audit.jl) runs on synthetic data. For estimation, install the package as shown in the [README](../README.md). The installed package uses [CondaPkg](https://github.com/JuliaPy/CondaPkg.jl) to provision Python on first replay. The first run can download a Python environment. To use an existing Python 3.11+ interpreter, set `ENV["VE_PYTHON"]` to its executable or pass `python="/path/to/python"` to `proveplan`. An explicit keyword takes precedence. The replay script only imports the standard library and the bundled helper. Julia estimation does not invoke Python.
+
+These instructions describe the current source. The archived v1.0.0-rc.1 snapshot expects a local Python executable and defaults to kernel checking. Use an explicit `lean=false` with that snapshot to run only independent replay.
 
 For formal checks, install [Lean](https://lean-lang.org/install/) with toolchain `leanprover/lean4:v4.24.0`. If your default toolchain differs, set `VE_LEAN` to the absolute path of the 4.24.0 executable. The checker uses a temporary directory. To find the executable with elan, run `elan which lean` from the checkout containing [lean-toolchain](../lean-toolchain).
 
@@ -37,7 +39,7 @@ proof = proveplan(spec, data; expect=key, lean=true)
 println(proof.receipt)
 ```
 
-Use `lean=false` to generate the proof without checking it. The receipt will say `"lean": "not run"`. To save all files, add `out="audit-iv"` and choose a directory that does not exist. The evidence contains **raw selected values**, and the proof can also disclose them. Keep both in an approved research environment.
+The default `lean=false` generates the proof without checking it. The receipt will say `"lean": "not run"`. To save all files, add `out="audit-iv"` and choose a directory that does not exist. The evidence contains **raw selected values**, and the proof can also disclose them. Keep both in an approved research environment.
 
 An auditor with a separate checkout can verify the saved evidence against the previously retained key. This example uses the identifier for the six synthetic rows above.
 

@@ -1,6 +1,21 @@
+"""Exact estimators and independent replay for small, auditable econometric designs."""
 module VerifiedEconometrics
 
 using CSV, DataFrames, FixedEffectModels, LinearAlgebra
+import CondaPkg
+
+# Resolve only on the replay path. Never activate the environment globally.
+function _managed_python()
+    try
+        path = CondaPkg.which("python")
+        isnothing(path) && error("No Python executable in the managed environment")
+        return path
+    catch err
+        err isa InterruptException && rethrow()
+        @error "Could not provision Python for replay. Set VE_PYTHON to a Python 3.11+ executable or pass python=... to proveplan."
+        rethrow()
+    end
+end
 include("CycleWitness.jl")
 include("DecimalProof.jl")
 include("HighDimensional.jl")
@@ -12,7 +27,6 @@ include("EventInference.jl")
 include("ExactIV.jl")
 include("CrossFit.jl")
 include("ResearchPlan.jl")
-export fit_example, witness, retained_indices
 
 # This small demonstration uses exact tenths. No rational reconstruction
 # from a binary floating point outcome is needed.

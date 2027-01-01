@@ -6,7 +6,16 @@ Use Julia 1.13 or a later Julia 1.x release. From a checkout, run the package te
 julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.test()'
 ```
 
-The default suite uses synthetic fixtures. To exercise the optional long fixed-effect stress cases, set `VE_STRESS=1`. To run the contract checks separately with a single Julia thread, use Python 3.11 or newer.
+To build the reference, including the public API and executable examples, run
+
+```sh
+julia --project=docs -e 'using Pkg; Pkg.instantiate()'
+julia --project=docs docs/make.jl
+```
+
+Open `docs/build/index.html`. Keep public signatures, docstrings and the API inventory in sync. Qualified calls in the inventory are public without being exported. A missing public docstring or an unexpected export fails CI.
+
+The default suite uses synthetic fixtures. The replay integration test uses CondaPkg unless you set `VE_PYTHON` to a Python 3.11+ executable. To exercise the optional long fixed-effect stress cases, set `VE_STRESS=1`. To run the contract checks separately with a single Julia thread, use Python 3.11 or newer.
 
 ```sh
 python -B -S -X utf8 test/acceptance.py

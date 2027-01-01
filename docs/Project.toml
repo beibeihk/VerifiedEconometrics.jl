@@ -1,0 +1,10 @@
+[deps]
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+VerifiedEconometrics = "3b57e633-1a3e-415c-aef0-c4eff662a928"
+
+[sources]
+VerifiedEconometrics = {path = ".."}
+
+[compat]
+Documenter = "1.20"
+julia = "1.13"
