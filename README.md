@@ -6,7 +6,7 @@
 
 ## Install
 
-Use Julia 1.13 or a newer 1.x release. While General registration is pending, install the current development version from GitHub.
+Use Julia 1.13 or a newer 1.x release. Run the following commands at the Julia prompt.
 
 ```julia
 import Pkg
