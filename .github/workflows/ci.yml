@@ -65,19 +65,16 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
-        with:
-          auto-config: 'false'
-          build: 'false'
-          test: 'false'
-          lint: 'false'
-          use-mathlib-cache: 'false'
-          use-github-cache: 'false'
-          lake-check: 'false'
       - name: Check synthetic proofs with the pinned Lean kernel
         run: |
-          lean --version
-          export VE_LEAN="$(elan which lean)"
+          # These proofs use the Lean kernel directly, without a Lake project.
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.24.0'
+          archive="$RUNNER_TEMP/lean.tar.zst"
+          curl -fLsS --retry 3 -o "$archive" https://github.com/leanprover/lean4/releases/download/v4.24.0/lean-4.24.0-linux.tar.zst
+          echo "b14f5e5159219dd1a1956c3b806813319f5e94ccd5bdfd56f54520609a5bb5ec  $archive" | sha256sum -c -
+          tar --zstd -xf "$archive" -C "$RUNNER_TEMP"
+          export VE_LEAN="$RUNNER_TEMP/lean-4.24.0-linux/bin/lean"
+          "$VE_LEAN" --version
           python -B -S -X utf8 test/acceptance.py --lean
           python -B -S -X utf8 test/proof_events.py --lean
   publish:
