@@ -1,20 +1,20 @@
 name: Package checks
 on:
   push:
-    branches: [main]
+    branches: [main, 'review/**']
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  JULIA_NUM_THREADS: "1"
+  JULIA_NUM_PRECOMPILE_TASKS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+  JULIA_PKG_PRECOMPILE_AUTO: "0"
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    env:
-      JULIA_NUM_THREADS: "1"
-      JULIA_NUM_PRECOMPILE_TASKS: "1"
-      OPENBLAS_NUM_THREADS: "1"
-      JULIA_PKG_PRECOMPILE_AUTO: "0"
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
         with:
@@ -25,17 +25,73 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - name: Package tests and coverage
-        run: julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.test(coverage=true)'
-      - name: Save line coverage
-        uses: actions/upload-artifact@v6
+      - name: Package tests with an explicit Python executable
+        run: |
+          VE_PYTHON="$(command -v python)" julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.test(coverage=true)'
+      - name: Publish coverage for this commit
+        run: |
+          python scripts/coverage_report.py coverage.json > docs/src/coverage.md
+          cat docs/src/coverage.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
         with:
           name: julia-coverage
-          path: src/**/*.cov
+          path: |
+            src/**/*.cov
+            docs/src/coverage.md
+            coverage.json
           if-no-files-found: error
-      - name: Replay the synthetic audits
+      - name: Verify automatic Python provisioning and the installed examples
         run: |
-          python -B -S -X utf8 test/acceptance.py
-          python -B -S -X utf8 test/proof_events.py
           julia --project=. examples/audit.jl
           julia --project=. examples/quickstart.jl
+      - name: Check public docstrings and execute documentation examples
+        run: |
+          julia --project=docs -e 'using Pkg; Pkg.instantiate()'
+          julia --project=docs docs/make.jl
+          cp coverage.json docs/build/
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: docs/build
+  proofs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.13'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'false'
+          use-github-cache: 'false'
+          lake-check: 'false'
+      - name: Check synthetic proofs with the pinned Lean kernel
+        run: |
+          lean --version
+          export VE_LEAN="$(elan which lean)"
+          python -B -S -X utf8 test/acceptance.py --lean
+          python -B -S -X utf8 test/proof_events.py --lean
+  publish:
+    needs: [test, proofs]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    concurrency: github-pages
+    steps:
+      - name: Publish documentation and coverage
+        id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
