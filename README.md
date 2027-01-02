@@ -10,7 +10,7 @@ Use Julia 1.13 or a newer 1.x release. Run the following commands at the Julia p
 
 ```julia
 import Pkg
-Pkg.add(url="https://github.com/beibeihk/VerifiedEconometrics.jl.git", rev="main")
+Pkg.add("VerifiedEconometrics")
 using VerifiedEconometrics
 ```
 
